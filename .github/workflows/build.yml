@@ -155,7 +155,7 @@ jobs:
         # Be careful when upgrading major versions here, as cosign's default
         # signing behavior can change between them. See the flags below.
         with:
-          cosign-release: 'v3.1.4'
+          cosign-release: 'v3.1.5'
 
       - name: Sign container image
         id: sign-image
