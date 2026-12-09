@@ -58,7 +58,7 @@ Depth pages, each edited in place:
 - [`docs/local-testing.md`](docs/local-testing.md) — build & test the image locally (podman/just/VM).
 - [`docs/verifying-changes.md`](docs/verifying-changes.md) — what counts as verified: container < VM boot < real hardware.
 - [`docs/provenance.md`](docs/provenance.md) — which Bazzite an image was built on; reading the base-image labels.
-- [`docs/plasmazones.md`](docs/plasmazones.md) — PlasmaZones install; the KWin version-match constraint.
+- [`docs/plasmazones.md`](docs/plasmazones.md) — PlasmaZones install; the KWin version-match constraint. **Currently switched off** (`ARG PLASMAZONES_ENABLED=0`, ADR-202612090100).
 - [`docs/powershell.md`](docs/powershell.md) — PowerShell 7 into `/usr`; how to bump the pin.
 - [`docs/edge.md`](docs/edge.md) — Microsoft Edge native RPM; the `/opt` immutability story.
 - [`docs/discord.md`](docs/discord.md) — Discord official RPM, deliberately unpinned.

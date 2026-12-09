@@ -51,44 +51,58 @@ echo "Installed Discord version: $(rpm -q discord)"
 # v<ver> tag with RPM release 1. So "3.5.5" -> v3.5.5 / 3.5.5-1, and
 # "3.5.5-r3" -> v3.5.5-r3 / 3.5.5-3. One knob, spelled exactly like the tag,
 # so the drift check compares it to upstream's latest tag with no translation.
-PLASMAZONES_VERSION="${PLASMAZONES_VERSION:-3.5.5-r3}"
-if [[ "${PLASMAZONES_VERSION}" =~ ^(.+)-r([0-9]+)$ ]]; then
-    PLASMAZONES_UPSTREAM="${BASH_REMATCH[1]}"
-    PLASMAZONES_PKGREL="${BASH_REMATCH[2]}"
-else
-    PLASMAZONES_UPSTREAM="${PLASMAZONES_VERSION}"
-    PLASMAZONES_PKGREL=1
-fi
-FEDORA_RELEASE="$(rpm -E %fedora)"
-curl -fL -o /tmp/plasmazones.rpm \
-    "https://github.com/phosphor-works/PlasmaZones/releases/download/v${PLASMAZONES_VERSION}/plasmazones-${PLASMAZONES_UPSTREAM}-${PLASMAZONES_PKGREL}.fc${FEDORA_RELEASE}.x86_64.rpm"
-dnf5 -y install /tmp/plasmazones.rpm
-rm -f /tmp/plasmazones.rpm
-
-# Surface (but don't fail on) KWin version skew: the PlasmaZones effect only
-# loads under the exact KWin it was built against, so flag a mismatch in the
-# build log instead of finding out from a desktop notification later. The
-# built-against version is embedded as a string in the effect plugin (and, in
-# practice, appears exactly once), so we read it back and compare.
-PLASMAZONES_PLUGIN="$(rpm -ql plasmazones | grep -E '/kwin/.*\.so$' | head -n1)" || PLASMAZONES_PLUGIN=""
-KWIN_VERSION="$(rpm -q --whatprovides --qf '%{VERSION}\n' kwin | head -n1)" || KWIN_VERSION=""
-if [[ -n "${PLASMAZONES_PLUGIN}" && "${KWIN_VERSION}" =~ ^[0-9]+\.[0-9]+\.[0-9]+ ]]; then
-    # Build a "6[.]7[.][0-9]+" regex from the running KWin's X.Y series so the
-    # diagnostic ignores unrelated Qt/KF version strings in the binary, and log
-    # every same-series version the plugin embeds (not just a yes/no match).
-    KWIN_MM="${KWIN_VERSION%.*}"           # 6.7.1 -> 6.7
-    KWIN_RE="${KWIN_MM%.*}[.]${KWIN_MM#*.}[.][0-9]+"   # -> 6[.]7[.][0-9]+
-    PLUGIN_KWIN_VERS="$(grep -aEo "${KWIN_RE}" "${PLASMAZONES_PLUGIN}" | sort -u | paste -sd' ' -)" || PLUGIN_KWIN_VERS=""
-    echo "PlasmaZones skew check: image KWin=${KWIN_VERSION}; plugin embeds KWin ${KWIN_MM}.x=[${PLUGIN_KWIN_VERS:-none}]"
-    if printf '%s\n' ${PLUGIN_KWIN_VERS} | grep -qxF "${KWIN_VERSION}"; then
-        echo "PlasmaZones effect plugin matches image KWin ${KWIN_VERSION} — zones will load."
+#
+# Switched off by default while upstream is unreachable: on 2026-12-07 the
+# phosphor-works GitHub org started returning 404 and every build failed at
+# the download below (#89). The block stays live, not commented out, so it
+# keeps getting syntax-checked. To bring PlasmaZones back, set
+# `ARG PLASMAZONES_ENABLED=1` in the Containerfile and, if it moved, point
+# PLASMAZONES_REPO at the new owner/repo. See docs/plasmazones.md and
+# ADR-202612090100.
+if [[ "${PLASMAZONES_ENABLED:-0}" == "1" ]]; then
+    PLASMAZONES_REPO="phosphor-works/PlasmaZones"
+    PLASMAZONES_VERSION="${PLASMAZONES_VERSION:-3.5.5-r3}"
+    if [[ "${PLASMAZONES_VERSION}" =~ ^(.+)-r([0-9]+)$ ]]; then
+        PLASMAZONES_UPSTREAM="${BASH_REMATCH[1]}"
+        PLASMAZONES_PKGREL="${BASH_REMATCH[2]}"
     else
-        echo "WARNING: PlasmaZones ${PLASMAZONES_VERSION} is not built against this image's KWin ${KWIN_VERSION} (embeds [${PLUGIN_KWIN_VERS:-none}])." >&2
-        echo "WARNING: The effect will stay inert (zones won't work) until the versions align — pin a matching release or see docs/plasmazones.md." >&2
+        PLASMAZONES_UPSTREAM="${PLASMAZONES_VERSION}"
+        PLASMAZONES_PKGREL=1
+    fi
+    FEDORA_RELEASE="$(rpm -E %fedora)"
+    curl -fL -o /tmp/plasmazones.rpm \
+        "https://github.com/${PLASMAZONES_REPO}/releases/download/v${PLASMAZONES_VERSION}/plasmazones-${PLASMAZONES_UPSTREAM}-${PLASMAZONES_PKGREL}.fc${FEDORA_RELEASE}.x86_64.rpm"
+    dnf5 -y install /tmp/plasmazones.rpm
+    rm -f /tmp/plasmazones.rpm
+
+    # Surface (but don't fail on) KWin version skew: the PlasmaZones effect only
+    # loads under the exact KWin it was built against, so flag a mismatch in the
+    # build log instead of finding out from a desktop notification later. The
+    # built-against version is embedded as a string in the effect plugin (and, in
+    # practice, appears exactly once), so we read it back and compare.
+    PLASMAZONES_PLUGIN="$(rpm -ql plasmazones | grep -E '/kwin/.*\.so$' | head -n1)" || PLASMAZONES_PLUGIN=""
+    KWIN_VERSION="$(rpm -q --whatprovides --qf '%{VERSION}\n' kwin | head -n1)" || KWIN_VERSION=""
+    if [[ -n "${PLASMAZONES_PLUGIN}" && "${KWIN_VERSION}" =~ ^[0-9]+\.[0-9]+\.[0-9]+ ]]; then
+        # Build a "6[.]7[.][0-9]+" regex from the running KWin's X.Y series so the
+        # diagnostic ignores unrelated Qt/KF version strings in the binary, and log
+        # every same-series version the plugin embeds (not just a yes/no match).
+        KWIN_MM="${KWIN_VERSION%.*}"           # 6.7.1 -> 6.7
+        KWIN_RE="${KWIN_MM%.*}[.]${KWIN_MM#*.}[.][0-9]+"   # -> 6[.]7[.][0-9]+
+        PLUGIN_KWIN_VERS="$(grep -aEo "${KWIN_RE}" "${PLASMAZONES_PLUGIN}" | sort -u | paste -sd' ' -)" || PLUGIN_KWIN_VERS=""
+        echo "PlasmaZones skew check: image KWin=${KWIN_VERSION}; plugin embeds KWin ${KWIN_MM}.x=[${PLUGIN_KWIN_VERS:-none}]"
+        if printf '%s\n' ${PLUGIN_KWIN_VERS} | grep -qxF "${KWIN_VERSION}"; then
+            echo "PlasmaZones effect plugin matches image KWin ${KWIN_VERSION} — zones will load."
+        else
+            echo "WARNING: PlasmaZones ${PLASMAZONES_VERSION} is not built against this image's KWin ${KWIN_VERSION} (embeds [${PLUGIN_KWIN_VERS:-none}])." >&2
+            echo "WARNING: The effect will stay inert (zones won't work) until the versions align — pin a matching release or see docs/plasmazones.md." >&2
+        fi
+    else
+        echo "WARNING: could not determine PlasmaZones/KWin versions for the skew check (plugin='${PLASMAZONES_PLUGIN}', kwin='${KWIN_VERSION}')" >&2
     fi
 else
-    echo "WARNING: could not determine PlasmaZones/KWin versions for the skew check (plugin='${PLASMAZONES_PLUGIN}', kwin='${KWIN_VERSION}')" >&2
+    echo "PlasmaZones: disabled (PLASMAZONES_ENABLED=${PLASMAZONES_ENABLED:-0}), skipping install. See docs/plasmazones.md."
 fi
+
 ### Install PowerShell 7 from Microsoft's tarball into /usr
 # bazzite-dx bundles apps (docker-desktop, code, etc.) that write to /opt at
 # runtime, so we can't make /opt immutable. Instead install into /usr, which is

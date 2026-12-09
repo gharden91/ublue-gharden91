@@ -53,12 +53,20 @@ ARG PWSH_VERSION=7.5.2
 # PlasmaZones release tag minus the "v" (e.g. 3.5.5 or 3.5.5-r3 for a package
 # revision), overridable at build time (--build-arg PLASMAZONES_VERSION=...)
 ARG PLASMAZONES_VERSION=3.5.5-r3
+# PlasmaZones on/off switch (1 = install, 0 = skip). Off since 2026-12-07,
+# when its upstream GitHub org vanished and the release download started
+# 404ing (#89, ADR-202612090100). Like BAZZITE_VERSION, this is a reviewed
+# Containerfile edit with no repo-variable override, so CI can't flip it
+# behind a reviewer's back. Flip it to 1 to bring PlasmaZones back; the
+# version pin above is the last release known to install.
+ARG PLASMAZONES_ENABLED=0
 
 RUN --mount=type=bind,from=ctx,source=/,target=/ctx \
     --mount=type=cache,dst=/var/cache \
     --mount=type=cache,dst=/var/log \
     --mount=type=tmpfs,dst=/tmp \
-    PWSH_VERSION="${PWSH_VERSION}" PLASMAZONES_VERSION="${PLASMAZONES_VERSION}" /ctx/build.sh
+    PWSH_VERSION="${PWSH_VERSION}" PLASMAZONES_VERSION="${PLASMAZONES_VERSION}" \
+    PLASMAZONES_ENABLED="${PLASMAZONES_ENABLED}" /ctx/build.sh
 
 ### LINTING
 ## Verify final image and contents are correct.
