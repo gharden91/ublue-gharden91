@@ -59,7 +59,7 @@ pinned_version() {
         printf '%s\n' "${repo_val}"
         return
     fi
-    sed -n "s/^${key}=\"\\\${${key}:-\\([0-9.]*\\(-r[0-9]*\\)\\{0,1\\}\\)}\"/\\1/p" build_files/build.sh | head -n1
+    sed -n "s/^[[:space:]]*${key}=\"\\\${${key}:-\\([0-9.]*\\(-r[0-9]*\\)\\{0,1\\}\\)}\"/\\1/p" build_files/build.sh | head -n1
 }
 
 # Read a `ARG KEY=default` value out of Containerfile — how BAZZITE_VERSION
@@ -467,13 +467,21 @@ check_template_drift() {
 }
 
 drifted=0
-if ! check_pinned_version "PlasmaZones" "PLASMAZONES_VERSION" "${PLASMAZONES_REPO}" "docs/plasmazones.md"; then
-    drifted=1
-    plasmazones_bump_advice
+# PlasmaZones can be switched off in the Containerfile (ARG PLASMAZONES_ENABLED,
+# ADR-202612090100). While it's off, its version and KWin-skew checks are
+# skipped: the last successful build may still carry a stale skew verdict, and
+# nothing is installed for a new release to matter to.
+if [[ "$(containerfile_arg PLASMAZONES_ENABLED)" == "1" ]]; then
+    if ! check_pinned_version "PlasmaZones" "PLASMAZONES_VERSION" "${PLASMAZONES_REPO}" "docs/plasmazones.md"; then
+        drifted=1
+        plasmazones_bump_advice
+    fi
+    check_kwin_skew || drifted=1
+else
+    log "PlasmaZones: disabled in Containerfile (PLASMAZONES_ENABLED != 1), skipping its version and KWin-skew checks"
 fi
 check_pinned_version "PowerShell" "PWSH_VERSION" "PowerShell/PowerShell" "docs/powershell.md" || drifted=1
 check_fedora_currency || drifted=1
-check_kwin_skew || drifted=1
 check_template_drift || drifted=1
 
 if [[ "${drifted}" -eq 1 ]]; then

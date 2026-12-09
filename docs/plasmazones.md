@@ -1,5 +1,13 @@
 # PlasmaZones
 
+> **Currently switched off** (`ARG PLASMAZONES_ENABLED=0` in the
+> `Containerfile`). On 2026-12-07 the `phosphor-works` GitHub org, which held the
+> source and release RPMs, started returning 404 with no redirect, and every
+> build failed at the download (#89). The install code is still in `build.sh`
+> behind the switch; see [Turning it back on](#turning-it-back-on) and
+> [ADR-202612090100](decisions/202612090100-plasmazones-off-switch.md).
+> Everything below describes how it works *when it's on*.
+
 ## Intent
 
 Ship [PlasmaZones](https://github.com/phosphor-works/PlasmaZones) baked into the
@@ -246,7 +254,8 @@ to run through before bumping.
   https://github.com/phosphor-works/PlasmaZones/releases. The next CI build
   picks it up. Leaving it unset falls back to the default baked into
   `build_files/build.sh`.
-- **Bump locally:** `PLASMAZONES_VERSION=3.5.5-r3 just build`.
+- **Bump locally:** `PLASMAZONES_ENABLED=1 PLASMAZONES_VERSION=3.5.5-r3 just build`
+  (the version is ignored unless PlasmaZones is switched on).
 - **Change the default:** edit `PLASMAZONES_VERSION="${PLASMAZONES_VERSION:-3.5.5-r3}"`
   in `build_files/build.sh` and `ARG PLASMAZONES_VERSION=` in `Containerfile`
   (keep them the same).
@@ -270,6 +279,29 @@ consequences:
   `plasmazones-3.5.5-r3-1…` and a 404 on every scheduled build. When a change
   alters how the variable is read, set the new-style value *after* merging,
   or delete the variable and let the merged default take over.
+
+### Turning it back on
+
+PlasmaZones is gated by `ARG PLASMAZONES_ENABLED` in the `Containerfile` (`1` =
+install, anything else = skip). The `PLASMAZONES_VERSION` repo variable
+can't flip it, by design: a stale variable shouldn't be able to re-enable a
+download that 404s. To bring it back (tracked in #90):
+
+1. Confirm a release exists at `https://github.com/<PLASMAZONES_REPO>/releases`
+   with a `plasmazones-<ver>-<pkgrel>.fc<NN>.x86_64.rpm` asset built against
+   the base image's KWin.
+2. If upstream moved, update `PLASMAZONES_REPO` in **both** `build_files/build.sh`
+   and `.github/scripts/check-drift.sh`.
+3. Set `ARG PLASMAZONES_ENABLED=1` and, if needed, bump the version pin (above).
+   Test first with `PLASMAZONES_ENABLED=1 just build`.
+4. The drift check's PlasmaZones version and KWin-skew checks switch back on
+   by themselves: they read the same ARG.
+5. Verify at Tier 2 (VM boot). It's a KWin effect, and a green build doesn't
+   count (ADR-0011).
+
+If releases come back from a different channel (COPR, OBS, a renamed project
+or a new asset naming scheme), that is a new install approach and supersedes
+ADR-0005.
 
 - **Architecture:** the release asset name is hardcoded to `x86_64`. If this
   image is ever built for ARM64, check upstream publishes an aarch64 asset and

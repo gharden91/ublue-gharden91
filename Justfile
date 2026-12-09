@@ -109,6 +109,13 @@ build $target_image=image_name $tag=default_tag:
     if [[ -n "${PLASMAZONES_VERSION:-}" ]]; then
         BUILD_ARGS+=("--build-arg" "PLASMAZONES_VERSION=${PLASMAZONES_VERSION}")
     fi
+    # Forward the PlasmaZones on/off switch, for locally test-building with it
+    # flipped (PLASMAZONES_ENABLED=1 just build). Like BAZZITE_VERSION, CI
+    # never sets it: the shipped value is the Containerfile default
+    # (ADR-202612090100).
+    if [[ -n "${PLASMAZONES_ENABLED:-}" ]]; then
+        BUILD_ARGS+=("--build-arg" "PLASMAZONES_ENABLED=${PLASMAZONES_ENABLED}")
+    fi
     # Forward a candidate Bazzite Fedora-version override, for locally
     # test-building against e.g. stable-46 before committing to it in
     # Containerfile (see "Bumping the Fedora version" in docs/README.md).

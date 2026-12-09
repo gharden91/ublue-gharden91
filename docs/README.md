@@ -33,7 +33,7 @@ it's supposed to — because the base image changed underneath us. Check these
 periodically, and especially whenever bumping the base image tag or after a
 build starts behaving oddly.
 
-**Five of these are checked for you.** `.github/workflows/drift-check.yml`
+**Five of these are checked for you** (the two PlasmaZones checks only while it is switched on). `.github/workflows/drift-check.yml`
 runs weekly (and on demand via `workflow_dispatch`) and files or updates a
 `drift-watch`-labeled issue when it finds: a new PlasmaZones release, a new
 PowerShell release, the pinned PlasmaZones RPM no longer matching the base
@@ -94,6 +94,11 @@ this list is just the "what could rot" summary in one place.
 
 ### PlasmaZones (see [plasmazones.md](./plasmazones.md))
 
+**Switched off since 2026-12-07** (`ARG PLASMAZONES_ENABLED=0`; upstream
+vanished, #89, ADR-202612090100). While it's off, the drift check skips the
+PlasmaZones version and KWin-skew checks, and the items below only matter
+again once it's switched back on (#90).
+
 - **The pinned build still matches the base image's KWin.** The compiled KWin
   effect only loads under the exact KWin it was built against; on a mismatch
   it stays inert (with a desktop notification) even though the build succeeds.
@@ -115,7 +120,10 @@ this list is just the "what could rot" summary in one place.
   is dead weight (or a build failure) on a non-Plasma desktop. Confirm
   `bazzite-dx` hasn't switched its default DE before/after a base image bump.
 - **Upstream project is still maintained.** It's a single-maintainer project;
-  if it goes stale or disappears, the build breaks outright. Check
+  if it goes stale or disappears, the build breaks outright. That happened on
+  2026-12-07: the whole `phosphor-works` org started returning 404 with no
+  redirect. The response was to switch PlasmaZones off (ADR-202612090100),
+  not to rip it out. Check
   [phosphor-works/PlasmaZones](https://github.com/phosphor-works/PlasmaZones)
   (formerly `fuddlesworth/PlasmaZones`) for
   activity periodically.

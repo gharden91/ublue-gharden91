@@ -22,7 +22,7 @@ Build with a specific PowerShell or PlasmaZones version (see
 
 ```bash
 PWSH_VERSION=7.5.2 just build
-PLASMAZONES_VERSION=3.5.5-r3 just build
+PLASMAZONES_ENABLED=1 PLASMAZONES_VERSION=3.5.5-r3 just build  # PlasmaZones is off unless enabled
 ```
 
 Changing either version re-downloads that release; otherwise rebuilds are fast.
@@ -41,16 +41,16 @@ just check
 
 ## Test the image
 
-Confirm a package installed (e.g. PlasmaZones — see `docs/plasmazones.md`):
+Confirm a package installed (e.g. Discord — see `docs/discord.md`):
 
 ```bash
-podman run --rm ublue-gharden91:latest rpm -q plasmazones
+podman run --rm ublue-gharden91:latest rpm -q discord
 ```
 
 List the files a package installed:
 
 ```bash
-podman run --rm ublue-gharden91:latest rpm -ql plasmazones
+podman run --rm ublue-gharden91:latest rpm -ql discord
 ```
 
 Print the PowerShell version table (the main smoke test for our changes):
@@ -271,7 +271,7 @@ qemu-system-x86_64 -enable-kvm -m 8G -smp 4 -cpu host \
 What to check once it boots:
 
 1. It reaches a Plasma login/desktop (confirms the image boots).
-2. PlasmaZones loads — *System Settings > Window Management > KWin Scripts /
+2. If PlasmaZones is switched on (`PLASMAZONES_ENABLED=1`), it loads — *System Settings > Window Management > KWin Scripts /
    Effects*, or drag a window to a screen edge to see zones. This can only be
    verified in a real session, not a container.
 3. Any CLI tools run as a normal user (e.g. open a terminal and run the tool
