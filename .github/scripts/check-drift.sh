@@ -80,7 +80,7 @@ latest_gh_release() {
         jq -r '.tag_name // empty' | sed 's/^v//'
 }
 
-PLASMAZONES_REPO="phosphor-works/PlasmaZones"
+PLASMAZONES_REPO="phosphorworks/PlasmaZones"
 
 # Upstream's *claim* of the KWin a release's fedora-<NN> package was built
 # against, read from the kwin-baseline.json asset each release publishes

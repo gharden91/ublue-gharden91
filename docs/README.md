@@ -94,11 +94,14 @@ this list is just the "what could rot" summary in one place.
 
 ### PlasmaZones (see [plasmazones.md](./plasmazones.md))
 
-**Switched off since 2026-12-07** (`ARG PLASMAZONES_ENABLED=0`; upstream
-vanished, #89, ADR-202612090100). While it's off, the drift check skips the
-PlasmaZones version and KWin-skew checks, and the items below only matter
-again once it's switched back on (#90).
+Can be switched off with `ARG PLASMAZONES_ENABLED=0` (ADR-202612090100). While
+it's off, the drift check skips the PlasmaZones version and KWin-skew checks.
 
+- **The pinned build still matches the base image's Qt.** Unlike KWin skew,
+  this one fails the build: the RPM requires the private API of one Qt minor
+  version (`Qt_6.12_PRIVATE_API` for 3.7.0). When Bazzite moves to a new Qt
+  minor, expect the `dnf5 install` to fail until the pin moves too. See
+  [plasmazones.md](./plasmazones.md#the-qt-version-constraint).
 - **The pinned build still matches the base image's KWin.** The compiled KWin
   effect only loads under the exact KWin it was built against; on a mismatch
   it stays inert (with a desktop notification) even though the build succeeds.
@@ -108,7 +111,7 @@ again once it's switched back on (#90).
   release. Expect to bump the pin shortly after each base-image KWin update.
 - **New releases to pin.** `PLASMAZONES_VERSION` is pinned and does not
   auto-update. Check
-  [PlasmaZones releases](https://github.com/phosphor-works/PlasmaZones/releases)
+  [PlasmaZones releases](https://github.com/phosphorworks/PlasmaZones/releases)
   periodically and bump the `PLASMAZONES_VERSION` repo variable. A KWin-only
   rebuild arrives as a package-revision tag (`v3.5.5-r3`), and that is what
   fixes skew. Pin the full tag, suffix included.
@@ -121,12 +124,12 @@ again once it's switched back on (#90).
   `bazzite-dx` hasn't switched its default DE before/after a base image bump.
 - **Upstream project is still maintained.** It's a single-maintainer project;
   if it goes stale or disappears, the build breaks outright. That happened on
-  2026-12-07: the whole `phosphor-works` org started returning 404 with no
-  redirect. The response was to switch PlasmaZones off (ADR-202612090100),
-  not to rip it out. Check
-  [phosphor-works/PlasmaZones](https://github.com/phosphor-works/PlasmaZones)
-  (formerly `fuddlesworth/PlasmaZones`) for
-  activity periodically.
+  2026-12-07, when GitHub locked the `phosphor-works` org and it returned 404
+  with no redirect. The project moved to
+  [phosphorworks/PlasmaZones](https://github.com/phosphorworks/PlasmaZones)
+  (no hyphen). If it vanishes again, switch PlasmaZones off rather than rip it
+  out, and [check who owns](./plasmazones.md#where-upstream-lives) any
+  replacement before pointing the build at it.
 
 ### Bumping the Fedora version
 
@@ -138,7 +141,7 @@ default to the next release (`46` or later):
 
 1. Confirm the pinned PlasmaZones release has an RPM asset for the target
    Fedora version on the
-   [releases page](https://github.com/phosphor-works/PlasmaZones/releases)
+   [releases page](https://github.com/phosphorworks/PlasmaZones/releases)
    (look for `plasmazones-<version>-<pkgrel>.fc<NN>.x86_64.rpm` — the download URL in
    `build.sh` derives `fc<NN>` from the base image automatically). Don't
    assume an older pin gains the new suffix: on the 44 → 45 bump, `.fc45`

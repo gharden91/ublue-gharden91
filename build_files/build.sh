@@ -52,16 +52,14 @@ echo "Installed Discord version: $(rpm -q discord)"
 # "3.5.5-r3" -> v3.5.5-r3 / 3.5.5-3. One knob, spelled exactly like the tag,
 # so the drift check compares it to upstream's latest tag with no translation.
 #
-# Switched off by default while upstream is unreachable: on 2026-12-07 the
-# phosphor-works GitHub org started returning 404 and every build failed at
-# the download below (#89). The block stays live, not commented out, so it
-# keeps getting syntax-checked. To bring PlasmaZones back, set
-# `ARG PLASMAZONES_ENABLED=1` in the Containerfile and, if it moved, point
-# PLASMAZONES_REPO at the new owner/repo. See docs/plasmazones.md and
-# ADR-202612090100.
+# Gated by `ARG PLASMAZONES_ENABLED` in the Containerfile, so a vanished
+# upstream can be switched off without deleting this block (ADR-202612090100).
+# The repo is "phosphorworks", no hyphen: GitHub locked the maintainer's
+# original "phosphor-works" org in Dec 2026 and they moved here. See
+# docs/plasmazones.md.
 if [[ "${PLASMAZONES_ENABLED:-0}" == "1" ]]; then
-    PLASMAZONES_REPO="phosphor-works/PlasmaZones"
-    PLASMAZONES_VERSION="${PLASMAZONES_VERSION:-3.5.5-r3}"
+    PLASMAZONES_REPO="phosphorworks/PlasmaZones"
+    PLASMAZONES_VERSION="${PLASMAZONES_VERSION:-3.7.0}"
     if [[ "${PLASMAZONES_VERSION}" =~ ^(.+)-r([0-9]+)$ ]]; then
         PLASMAZONES_UPSTREAM="${BASH_REMATCH[1]}"
         PLASMAZONES_PKGREL="${BASH_REMATCH[2]}"
