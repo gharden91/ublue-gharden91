@@ -1,6 +1,6 @@
 # ADR-202612090100: Switch PlasmaZones off with a Containerfile flag while its upstream is unreachable
 
-- **Status:** Accepted
+- **Status:** Reversed by [ADR-202612212253](202612212253-trust-phosphorworks-org.md): PlasmaZones is back on; the switch itself stays
 - **Date:** 2026-12-09
 - **Scope:** plasmazones
 - **Shipped in:** #88

@@ -1,29 +1,45 @@
 # PlasmaZones
 
-> **Currently switched off** (`ARG PLASMAZONES_ENABLED=0` in the
-> `Containerfile`). On 2026-12-07 the `phosphor-works` GitHub org, which held the
-> source and release RPMs, started returning 404 with no redirect, and every
-> build failed at the download (#89). The install code is still in `build.sh`
-> behind the switch; see [Turning it back on](#turning-it-back-on) and
-> [ADR-202612090100](decisions/202612090100-plasmazones-off-switch.md).
-> Everything below describes how it works *when it's on*.
-
 ## Intent
 
-Ship [PlasmaZones](https://github.com/phosphor-works/PlasmaZones) baked into the
+Ship [PlasmaZones](https://github.com/phosphorworks/PlasmaZones) baked into the
 image so KWin window-snapping zones are available on every machine that rebases
 to this image, without per-machine setup or runtime package layering.
 
 ## What is installed
 
 - The `plasmazones` RPM, downloaded from the upstream
-  [GitHub releases](https://github.com/phosphor-works/PlasmaZones/releases)
+  [GitHub releases](https://github.com/phosphorworks/PlasmaZones/releases)
   (`plasmazones-<version>-<pkgrel>.fc<NN>.x86_64.rpm` asset) and installed with
   `dnf5`, which resolves its dependencies from the image's normal repos.
-  The project moved from `fuddlesworth/PlasmaZones` to
-  `phosphor-works/PlasmaZones` in late 2026. `build.sh` uses the new path.
 - Version is pinned via `PLASMAZONES_VERSION` in `build_files/build.sh`
   (overridable per build — see Maintenance below).
+
+### Where upstream lives
+
+`build.sh` and `check-drift.sh` both name the repo in `PLASMAZONES_REPO`. It is
+**`phosphorworks/PlasmaZones`, no hyphen**. The project has had three homes:
+`fuddlesworth/PlasmaZones`, then `phosphor-works/PlasmaZones` (Nov 2026), then
+`phosphorworks/PlasmaZones` (Dec 2026).
+
+The last move looks like an impersonation: the old org started returning 404 on
+2026-12-07 with no redirect, and a near-identical name appeared a day later
+with copies of every repo. Someone reported it to the maintainer as exactly
+that. These two facts are why we trust it:
+
+- The maintainer, `fuddlesworth`, answered
+  [that report](https://github.com/fuddlesworth/pokebw2/issues/963) on their own
+  repo: "Github locked my org for being "spammy". I'm working on moving
+  everything over."
+- The same `fuddlesworth` account published the v3.7.0 release in the new org.
+  Git author names can be forged, but a GitHub release's publisher can't.
+
+One point in that report was never answered: the v3.5.5 *source archive* has a
+different checksum in the new org than the one the AUR package recorded. We
+don't use source archives or 3.5.5, so it doesn't block us. The RPMs aren't
+GPG-signed, so the GitHub account is all that vouches for them. Repeat this
+check if the project moves again
+([ADR-202612212253](decisions/202612212253-trust-phosphorworks-org.md)).
 
 ### Package revisions (`-rN` tags)
 
@@ -51,7 +67,7 @@ the KWin version each distro's package was built against
 without downloading an RPM:
 
 ```bash
-curl -fsSL https://github.com/phosphor-works/PlasmaZones/releases/download/v3.5.5-r3/kwin-baseline.json
+curl -fsSL https://github.com/phosphorworks/PlasmaZones/releases/download/v3.5.5-r3/kwin-baseline.json
 ```
 
 That file is upstream's claim. The build's skew check, which reads the version
@@ -109,13 +125,36 @@ kwin_wayland --version   # running KWin
 rpm -q plasmazones       # installed PlasmaZones build
 ```
 
+### The Qt version constraint
+
+PlasmaZones also links Qt's private API, which RPM tracks per Qt minor version.
+**This mismatch fails the build**, where a KWin mismatch only leaves the effect
+inert: the package has a hard dependency such as
+`libQt6Gui.so.6(Qt_6.12_PRIVATE_API)`, which `dnf5` can't satisfy on a base with
+another Qt.
+
+| Release (`.fc45`) | KWin embedded | Qt private API |
+|---|---|---|
+| 3.5.5-r3 | 6.8.3 | 6.11 |
+| 3.5.5-r5, 3.6.1-r2 | 6.8.4 | 6.11 |
+| 3.6.4, 3.7.0 | 6.8.4 | 6.12 |
+
+Bazzite `stable-45` moved from Qt 6.11.2 to 6.12.1 in 45.20261216, so releases
+in the first two rows no longer fit it. From 3.6.0 on, `kwin-baseline.json` also
+has a `qt` map with each package's Qt version. The drift check reads only the
+`kwin` map, so check Qt by hand before a bump:
+
+```bash
+rpm -qpR plasmazones-<ver>-<pkgrel>.fc45.x86_64.rpm | grep PRIVATE_API
+```
+
 ### KWin version skew: current status
 
-The `stable-45` base ships KWin **6.8.3**, and the pinned `3.5.5-r3` `.fc45`
-asset embeds `6.8.3`. This was checked by extracting the RPM: the effect
-plugin `kwin_effect_plasmazones.so` contains exactly one 6.8.x string,
-`6.8.3`. The original `3.5.5` (release 1) embeds `6.8.2`. It went inert when
-Bazzite moved from KWin 6.8.2 to 6.8.3, and the drift check caught it.
+The `stable-45` base ships KWin **6.8.4**, and the pinned `3.7.0` `.fc45` asset
+embeds `6.8.4`. This was checked by extracting the RPM: `6.8.4` is the only
+6.8.x version in the effect plugin `kwin_effect_plasmazones.so`. Earlier pins
+went inert as Bazzite moved: `3.5.5` (release 1) embeds `6.8.2`, and `3.5.5-r3`
+embeds `6.8.3`.
 
 How it got here is the useful part. The original COPR install went inert on
 deployed machines ("window manager integration inactive" notification)
@@ -249,14 +288,13 @@ to run through before bumping.
 
 - **Bump the version (recommended, no code change):** in GitHub go to
   *Settings > Secrets and variables > Actions > Variables* and set a repo
-  variable named `PLASMAZONES_VERSION` (e.g. `3.5.5-r3`) to a release tag
+  variable named `PLASMAZONES_VERSION` (e.g. `3.7.0` or `3.5.5-r3`) to a release tag
   (minus the `v`, *including* any `-rN` revision suffix) from
-  https://github.com/phosphor-works/PlasmaZones/releases. The next CI build
+  https://github.com/phosphorworks/PlasmaZones/releases. The next CI build
   picks it up. Leaving it unset falls back to the default baked into
   `build_files/build.sh`.
-- **Bump locally:** `PLASMAZONES_ENABLED=1 PLASMAZONES_VERSION=3.5.5-r3 just build`
-  (the version is ignored unless PlasmaZones is switched on).
-- **Change the default:** edit `PLASMAZONES_VERSION="${PLASMAZONES_VERSION:-3.5.5-r3}"`
+- **Bump locally:** `PLASMAZONES_VERSION=3.7.0 just build`.
+- **Change the default:** edit `PLASMAZONES_VERSION="${PLASMAZONES_VERSION:-3.7.0}"`
   in `build_files/build.sh` and `ARG PLASMAZONES_VERSION=` in `Containerfile`
   (keep them the same).
 - **After any bump or base-image KWin change:** check the build log for the
@@ -267,7 +305,7 @@ The version flows: repo variable `PLASMAZONES_VERSION` → `build.yml` env →
 `build.sh`.
 
 **The repo variable reaches every branch's next build at once, `main`
-included.** Nothing reviews it, and it overrides the code's default. Two
+included.** Nothing reviews it, and it overrides the code's default. Three
 consequences:
 
 - **A typo fails the build at the download, with a bare `curl: (22) … 404`.**
@@ -279,29 +317,35 @@ consequences:
   `plasmazones-3.5.5-r3-1…` and a 404 on every scheduled build. When a change
   alters how the variable is read, set the new-style value *after* merging,
   or delete the variable and let the merged default take over.
+- **A PR that bumps the pin doesn't test it while the variable is set.** CI
+  builds the variable's version and ignores the PR's. Read
+  `--build-arg PLASMAZONES_VERSION=` in the build log to see which one it used,
+  then update or delete the variable and re-run the job.
 
-### Turning it back on
+### Switching it off and on
 
 PlasmaZones is gated by `ARG PLASMAZONES_ENABLED` in the `Containerfile` (`1` =
 install, anything else = skip). The `PLASMAZONES_VERSION` repo variable
 can't flip it, by design: a stale variable shouldn't be able to re-enable a
-download that 404s. To bring it back (tracked in #90):
+download that 404s. Set it to `0` when PlasmaZones breaks the build and there is
+no release to move to. The drift check reads the same ARG and skips its
+PlasmaZones checks while it's off.
 
-1. Confirm a release exists at `https://github.com/<PLASMAZONES_REPO>/releases`
-   with a `plasmazones-<ver>-<pkgrel>.fc<NN>.x86_64.rpm` asset built against
-   the base image's KWin.
-2. If upstream moved, update `PLASMAZONES_REPO` in **both** `build_files/build.sh`
-   and `.github/scripts/check-drift.sh`.
-3. Set `ARG PLASMAZONES_ENABLED=1` and, if needed, bump the version pin (above).
-   Test first with `PLASMAZONES_ENABLED=1 just build`.
-4. The drift check's PlasmaZones version and KWin-skew checks switch back on
-   by themselves: they read the same ARG.
+To bring it back:
+
+1. Pick a release whose `.fc<NN>` asset matches the base image's KWin **and**
+   Qt (see the constraints above).
+2. If upstream moved, [check who owns the new home](#where-upstream-lives), then
+   update `PLASMAZONES_REPO` in **both** `build_files/build.sh` and
+   `.github/scripts/check-drift.sh`.
+3. Update or delete the `PLASMAZONES_VERSION` repo variable. It overrides the
+   code, so a value left over from before the switch-off fails the build.
+4. Set `ARG PLASMAZONES_ENABLED=1` and the version pin.
 5. Verify at Tier 2 (VM boot). It's a KWin effect, and a green build doesn't
    count (ADR-0011).
 
-If releases come back from a different channel (COPR, OBS, a renamed project
-or a new asset naming scheme), that is a new install approach and supersedes
-ADR-0005.
+If releases come back from a different channel (COPR, OBS or a new asset
+naming scheme), that is a new install approach and supersedes ADR-0005.
 
 - **Architecture:** the release asset name is hardcoded to `x86_64`. If this
   image is ever built for ARM64, check upstream publishes an aarch64 asset and

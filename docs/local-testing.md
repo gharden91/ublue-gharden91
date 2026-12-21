@@ -22,7 +22,8 @@ Build with a specific PowerShell or PlasmaZones version (see
 
 ```bash
 PWSH_VERSION=7.5.2 just build
-PLASMAZONES_ENABLED=1 PLASMAZONES_VERSION=3.5.5-r3 just build  # PlasmaZones is off unless enabled
+PLASMAZONES_VERSION=3.7.0 just build
+PLASMAZONES_ENABLED=0 just build  # build without PlasmaZones
 ```
 
 Changing either version re-downloads that release; otherwise rebuilds are fast.
