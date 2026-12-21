@@ -109,7 +109,8 @@ These hold across the whole image; the per-feature reasoning is in `docs/` and
   is force-disabled after install; VLC and negativo17 use per-transaction
   `--enable-repo`. Keep it that way.
 - **Pinned versions bump deliberately, not automatically** — `PWSH_VERSION`,
-  `PLASMAZONES_VERSION`. Discord is the *one* deliberate exception (ADR-0009).
+  `PLASMAZONES_VERSION`, and the chunkah digest in the `Justfile` (it rewrites
+  every published image). Discord is the *one* deliberate exception (ADR-0009).
 - **A green build never verifies a desktop-visible change.** Rendering, fonts,
   KWin effects, and GUI integration are verified by a *boot*, not by a build log
   or `podman run` — ADR-0011 and [`docs/verifying-changes.md`](docs/verifying-changes.md)

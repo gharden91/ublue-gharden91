@@ -41,8 +41,9 @@ section tell you whether a record still binds.
 | [202611092130](202611092130-dependabot-plus-drift-check-no-renovate.md) | Keep versions current with Dependabot and the drift check; don't run Renovate | Accepted | repo |
 | [202611251200](202611251200-plasmazones-pin-is-the-release-tag.md) | Pin PlasmaZones by its full release tag, revision suffix included | Accepted | plasmazones |
 | [202612090100](202612090100-plasmazones-off-switch.md) | Switch PlasmaZones off with a Containerfile flag while its upstream is unreachable | Reversed by 202612212253; the switch itself stays | plasmazones |
-| [202612212058](202612212058-stay-on-rpm-ostree-rechunk.md) | Stay on rpm-ostree rechunking until chunkah is shown to keep our labels | Accepted | repo |
+| [202612212058](202612212058-stay-on-rpm-ostree-rechunk.md) | Stay on rpm-ostree rechunking until chunkah is shown to keep our labels | Superseded by 202612212349 | repo |
 | [202612212253](202612212253-trust-phosphorworks-org.md) | Trust the `phosphorworks` org as PlasmaZones' upstream, on the maintainer's word | Accepted | plasmazones |
+| [202612212349](202612212349-switch-ci-to-chunkah.md) | Rechunk with chunkah in CI, pinned by digest and guarded by a label check | Accepted | repo |
 
 > **Most of these were backfilled** in one pass (0001–0011) from `git log`, the
 > `docs/` pages, and the code when the knowledge system was set up — the

@@ -220,19 +220,21 @@ default to the next release (`46` or later):
 
 ### Base-image provenance (see [provenance.md](./provenance.md))
 
-- **The base labels can go missing without failing the build — this already
-  happened once.** `just build` stamps `org.opencontainers.image.base.name`/
-  `.base.digest` and `org.ublue-gharden91.base-image.version`; nothing in CI
-  asserts they survived. The rootless `ostree-rechunk` rewrite (#45/#48)
-  silently dropped every custom label the first time it ran, caught only by
-  manually inspecting a locally-rechunked image — the build stayed green
-  throughout. Fixed by explicitly re-supplying labels via `--label`
-  (ADR-202608230454), but that fix is itself a hand-maintained round-trip a
-  future edit to `ostree-rechunk` could break the same way, silently, again.
-  The `chunkah`/`rechunk` recipe (#47, dormant) rewrites labels explicitly
-  too and has never been checked for this at all. Spot-check with
-  `skopeo inspect docker://ghcr.io/gharden91/ublue-gharden91:latest` — #33
-  tracks making this an actual CI assertion instead of a spot-check.
+- **Rechunking can drop the base labels.** It rewrites the image config, and
+  the first rootless `ostree-rechunk` lost every custom label on a green build
+  (ADR-202608230454). CI now runs `just check-provenance-labels` after the
+  rechunk and fails if one is missing. Keep that step after whatever rewrites
+  the image last, and add any new label we come to depend on to the recipe.
+
+### Rechunking (`just rechunk`)
+
+- **The chunkah pin never auto-updates.** The `Justfile` pins
+  `quay.io/coreos/chunkah` by tag and digest, and nothing watches it for new
+  [releases](https://github.com/coreos/chunkah/releases). To bump it, change
+  both parts, then run `just build && just rechunk && just
+  check-provenance-labels`. If chunkah breaks, `just ostree-rechunk` is a
+  drop-in replacement in `build.yml`.
+
 - **`unknown` in the version label means upstream stopped setting theirs.**
   The version string is read from the base's own
   `org.opencontainers.image.version`; if Bazzite drops it, ours records

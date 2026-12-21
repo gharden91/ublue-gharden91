@@ -98,45 +98,37 @@ podman run --rm -it -e HOME=/tmp ublue-gharden91:latest bash
 ## Rechunk the image (optional)
 
 ```bash
-just ostree-rechunk
+just rechunk
 ```
 
 Splits the built image into content-addressed layers for smaller delta
-updates on real machines — the same step CI runs on every build/PR. It's
-rootless now (no `sudo` needed to run it yourself, unlike CI's old wrapper —
-see `docs/provenance.md`).
+updates on real machines, using
+[chunkah](https://github.com/coreos/chunkah). CI runs the same step on every
+build and PR. It needs no `sudo`, but it does need free disk for a second full
+copy of the image. `just ostree-rechunk` is the older rpm-ostree version, kept
+as a fallback.
 
 **Skip this for almost all local testing.** Rechunking only repackages the
-image's *layers*; it doesn't touch file content, so a plain `just build`
-followed by the container tests above or a VM boot (below) exercises the
-exact same rootfs a rechunked image would. Building `-qcow2`/`-raw`/`-iso`
-doesn't require a rechunked image either — `bootc-image-builder` works from
-whatever's tagged `localhost/ublue-gharden91:latest` regardless. It also
-isn't free: on CI hardware the rootless rechunk step alone runs ~16 minutes
-(down from ~30 rootful, see PR #48) on top of the build; expect a similar
-order of magnitude locally.
+image's *layers*; it doesn't touch file content outside `/sysroot`, so a plain
+`just build` followed by the container tests above or a VM boot (below)
+exercises the same files a rechunked image would. Building
+`-qcow2`/`-raw`/`-iso` doesn't require a rechunked image either:
+`bootc-image-builder` works from whatever's tagged
+`localhost/ublue-gharden91:latest` regardless.
 
-**Do run it locally** when you're specifically changing the `ostree-rechunk`
-(or `rechunk`, the chunkah-based alternative — dormant, not wired into CI)
-recipe itself, or the CI wiring around it in `build.yml`. Two things worth
-checking after a local rechunk in that case:
+**Do run it locally** when you're changing either rechunk recipe, the chunkah
+pin, or the CI wiring around them in `build.yml`:
 
 ```bash
 just build
-just ostree-rechunk
+just rechunk
+just check-provenance-labels
 ```
 
-- It completes without needing `sudo` — if it asks for root, something
-  regressed the rootless path (`docs/decisions/` has the rationale if this
-  needs revisiting).
-- The base-provenance labels survived. `compose build-chunked-oci`'s
-  rootless `--rootfs` mode has no OCI image config to read at all — a
-  mounted rootfs is just files, so it can't carry a source image's labels
-  through the way the old `--from`-based recipe did (see PR #48's fix
-  commit for the full story: rpm-ostree's label-propagation fix is
-  `--from`-only, and the rootless rewrite needed an explicit `--label`
-  round-trip added back in to still preserve them). Check on the local
-  image, no boot required:
+- It completes without needing `sudo`. If it asks for root, something
+  regressed the rootless path.
+- The base-provenance labels survived. `check-provenance-labels` prints them,
+  and fails if one is missing. To look for yourself:
 
   ```bash
   podman image inspect ublue-gharden91:latest --format '{{ json .Config.Labels }}' \
