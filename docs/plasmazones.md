@@ -38,7 +38,8 @@ One point in that report was never answered: the v3.5.5 *source archive* has a
 different checksum in the new org than the one the AUR package recorded. We
 don't use source archives or 3.5.5, so it doesn't block us. The RPMs aren't
 GPG-signed, so the GitHub account is all that vouches for them. Repeat this
-check if the project moves again.
+check if the project moves again
+([ADR-202612212253](decisions/202612212253-trust-phosphorworks-org.md)).
 
 ### Package revisions (`-rN` tags)
 
@@ -304,7 +305,7 @@ The version flows: repo variable `PLASMAZONES_VERSION` → `build.yml` env →
 `build.sh`.
 
 **The repo variable reaches every branch's next build at once, `main`
-included.** Nothing reviews it, and it overrides the code's default. Two
+included.** Nothing reviews it, and it overrides the code's default. Three
 consequences:
 
 - **A typo fails the build at the download, with a bare `curl: (22) … 404`.**
@@ -316,6 +317,10 @@ consequences:
   `plasmazones-3.5.5-r3-1…` and a 404 on every scheduled build. When a change
   alters how the variable is read, set the new-style value *after* merging,
   or delete the variable and let the merged default take over.
+- **A PR that bumps the pin doesn't test it while the variable is set.** CI
+  builds the variable's version and ignores the PR's. Read
+  `--build-arg PLASMAZONES_VERSION=` in the build log to see which one it used,
+  then update or delete the variable and re-run the job.
 
 ### Switching it off and on
 
