@@ -4,7 +4,7 @@
 - **Date:** 2026-12-21
 - **Scope:** repo
 - **Supersedes:** ADR-202612212058
-- **Shipped in:** the PR closing #33, #51 and #93
+- **Shipped in:** #96
 
 ## The question
 
@@ -22,9 +22,12 @@ Yes. `build.yml` calls `just rechunk`. Running that recipe on the published
   owner and xattrs.
 - **Import:** the image's own bootc 1.17.1 pulled it into an ostree repo and
   wrote a commit. That is the import an update does, not a boot.
-- **Time:** about 4½ minutes on a 4-core container. The rpm-ostree step took
-  about 11 on a GitHub runner, so this is encouraging, not a like-for-like
-  benchmark.
+- **Time:** 3m40s on a GitHub runner, against 11m20s for the rpm-ostree step on
+  the previous PR's run.
+
+It is also already in our base: every layer of the published
+`bazzite-dx:stable-45` carries chunkah's annotations. Bazzite switched on
+2026-10-14 and Aurora on 2026-06-09. We haven't booted our own result.
 
 Two guards come with it. chunkah is pinned by digest, because it rewrites every
 image we publish. And `just check-provenance-labels` runs right after the
