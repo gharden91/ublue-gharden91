@@ -1,6 +1,6 @@
 # ADR-202612212058: Stay on rpm-ostree rechunking until chunkah is shown to keep our labels
 
-- **Status:** Accepted
+- **Status:** Superseded by ADR-202612212349
 - **Date:** 2026-12-21
 - **Scope:** repo
 - **Shipped in:** *nothing shipped*, a decision not to act yet

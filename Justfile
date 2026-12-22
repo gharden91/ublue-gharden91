@@ -192,7 +192,10 @@ rechunk $target_image=image_name $tag=default_tag:
 
     set -xeuo pipefail
 
-    # TODO: pin chunkah image to hash once mature enough
+    # Pinned by digest, bumped deliberately: this tool rewrites every image we
+    # publish. The tag is only there for humans; podman pulls the digest.
+    CHUNKAH_IMAGE="quay.io/coreos/chunkah:v0.7.1@sha256:71e593421c5de7dcc7c8c5c50e98d3bac572055a76f399f61a491d123c20a523"
+
     # You may run into space issues on github runners as we are making a
     # complete copy of the image, which likely has no shared layers, unless your
     # base image is also using chunkah
@@ -209,7 +212,7 @@ rechunk $target_image=image_name $tag=default_tag:
       --mount=type=image,src="${target_image}:${tag}",target=/chunkah \
       -v "${CHUNKAH_CONFIG_FILE}:/chunkah-config.json:ro,Z" \
       -v "${CHUNKAH_OUTPUT_DIR}:/run/out:Z" \
-      quay.io/coreos/chunkah:latest \
+      "${CHUNKAH_IMAGE}" \
       build \
       --verbose \
       --compressed \
@@ -265,6 +268,30 @@ ostree-rechunk $target_image=image_name $tag=default_tag:
       --rootfs /rpm-ostree \
       "${LABEL_ARGS[@]}" \
       --output "containers-storage:[overlay@/run/host-container-storage+/run/rpm-ostree-storage]localhost/${target_image}:${tag}"
+
+# Fail if a built image lost its base-image provenance labels (docs/provenance.md)
+[group('Utility')]
+check-provenance-labels $target_image=image_name $tag=default_tag:
+    #!/usr/bin/env bash
+    set -euo pipefail
+
+    # Rechunkers rewrite the image config, and losing labels there fails
+    # nothing else: it has happened once already (ADR-202608230454).
+    LABELS_JSON="$(podman image inspect "${target_image}:${tag}" --format '{{ '{{ json .Config.Labels }}' }}')"
+    missing=0
+    for key in \
+        org.opencontainers.image.base.name \
+        org.opencontainers.image.base.digest \
+        org.ublue-gharden91.base-image.version; do
+        value="$(jq -r --arg key "${key}" '.[$key] // ""' <<< "${LABELS_JSON}")"
+        if [[ -z "${value}" ]]; then
+            echo "::error::${target_image}:${tag} has no ${key} label"
+            missing=1
+        else
+            echo "${key}=${value}"
+        fi
+    done
+    exit "${missing}"
 
 # Generate Default Tag
 [group('Utility')]

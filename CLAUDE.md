@@ -58,6 +58,7 @@ Depth pages, each edited in place:
 - [`docs/local-testing.md`](docs/local-testing.md) — build & test the image locally (podman/just/VM).
 - [`docs/verifying-changes.md`](docs/verifying-changes.md) — what counts as verified: container < VM boot < real hardware.
 - [`docs/provenance.md`](docs/provenance.md) — which Bazzite an image was built on; reading the base-image labels.
+- [`docs/updates-and-rollback.md`](docs/updates-and-rollback.md) — using the image on a machine: update, pin, roll back, stay on one build.
 - [`docs/plasmazones.md`](docs/plasmazones.md) — PlasmaZones install; the KWin version-match constraint, the Qt one that can fail a build, and the `PLASMAZONES_ENABLED` off switch (ADR-202612090100).
 - [`docs/powershell.md`](docs/powershell.md) — PowerShell 7 into `/usr`; how to bump the pin.
 - [`docs/edge.md`](docs/edge.md) — Microsoft Edge native RPM; the `/opt` immutability story.
@@ -109,7 +110,8 @@ These hold across the whole image; the per-feature reasoning is in `docs/` and
   is force-disabled after install; VLC and negativo17 use per-transaction
   `--enable-repo`. Keep it that way.
 - **Pinned versions bump deliberately, not automatically** — `PWSH_VERSION`,
-  `PLASMAZONES_VERSION`. Discord is the *one* deliberate exception (ADR-0009).
+  `PLASMAZONES_VERSION`, and the chunkah digest in the `Justfile` (it rewrites
+  every published image). Discord is the *one* deliberate exception (ADR-0009).
 - **A green build never verifies a desktop-visible change.** Rendering, fonts,
   KWin effects, and GUI integration are verified by a *boot*, not by a build log
   or `podman run` — ADR-0011 and [`docs/verifying-changes.md`](docs/verifying-changes.md)

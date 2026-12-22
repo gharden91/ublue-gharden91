@@ -124,18 +124,12 @@ podman image inspect ublue-gharden91:latest \
 - **Images built before this landed have no base labels.** Anything older than
   `latest.20260804-c1a542e` predates the stamping; for those, the date-guessing
   problem from #18 still applies. Nothing can retroactively add them.
-- **The labels survive rechunking, but not for free.** `rpm-ostree compose
-  build-chunked-oci`'s rootless `--rootfs` mode (the mount-based approach
-  `just ostree-rechunk` moved to — see ADR-202608230454) has no OCI image
-  config to read at all: a mounted rootfs is just files, and labels live in
-  image config, not on disk. Confirmed the hard way — the rootless rewrite
-  initially dropped every custom label silently, caught only by manually
-  inspecting a locally-rechunked image, not by CI (#33 tracks closing that
-  gap). `ostree-rechunk` now reads the source image's labels back with
-  `podman image inspect` and re-supplies them via `compose build-chunked-oci
-  --label` before rechunking, so they still come through — just via an
-  explicit round-trip, not automatically the way the old `--from`-based
-  recipe did it.
+- **The labels survive rechunking because each recipe carries them over.**
+  `just rechunk` hands chunkah the full `podman inspect` output, labels
+  included. `just ostree-rechunk` has no image config to read, so it reads the
+  labels back and passes each one with `--label` (ADR-202608230454). Losing them
+  doesn't make a rechunk fail, so CI runs `just check-provenance-labels`
+  straight after.
 - **The version string is whatever upstream set.** If a base build ever ships
   without `org.opencontainers.image.version`, ours records `unknown` rather
   than failing the build. The digest is still exact, so reconciliation is never
@@ -162,7 +156,7 @@ read off which Bazzite version the most recent build sits on, no inspect
 required.
 
 This reads the label with `podman image inspect`. `just build` and
-`just ostree-rechunk` are rootless now (#45 ported the upstream rewrite that
+`just rechunk` are rootless, as is `ostree-rechunk` (#45 ported the upstream rewrite that
 dropped `ostree-rechunk`'s root requirement — it mounts the already-built
 image directly with `--mount=type=image` instead of bind-mounting root's
 `/var/lib/containers`), so `generate-build-tags` reads back the label from

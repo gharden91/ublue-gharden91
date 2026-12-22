@@ -3,6 +3,7 @@
 Most commits are made with Claude Code's assistance. This image's own customizations, decisions, and workflows are documented in [`docs/`](./docs/):
 
 - [Local build & testing](./docs/local-testing.md) — how to build and test the image locally.
+- [Updating, pinning and rolling back](./docs/updates-and-rollback.md) — `rpm-ostree` basics for a machine running this image.
 - [PlasmaZones](./docs/plasmazones.md) — install approach, decisions, and maintenance.
 - [PowerShell 7](./docs/powershell.md) — install approach, decisions, and how to bump the version.
 - [Microsoft Edge](./docs/edge.md) — native RPM in `/opt`; why `/opt` is a real directory.
